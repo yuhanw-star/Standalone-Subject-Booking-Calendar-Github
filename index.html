@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>被试预约月历</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --high-female: #fecaca;
+      --high-male: #fed7aa;
+      --low-female: #bfdbfe;
+      --low-male: #bbf7d0;
+      --unknown: #e9d5ff;
+      --empty: #f3f4f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    header, main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    header { padding-bottom: 8px; }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 70px;
+      padding: 8px 10px;
+      resize: vertical;
+    }
+
+    button {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--accent-soft);
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+
+    button.danger { background: #dc2626; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .toolbar button {
+      width: auto;
+      padding: 0 14px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 18px;
+      height: 12px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, .08);
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .calendar-title {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .month-nav {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .month-nav button { width: auto; padding: 0 12px; }
+    .month-nav input { width: 160px; }
+
+    .weekdays, .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .weekday {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 0;
+    }
+
+    .day-card {
+      min-height: 178px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .day-card.blank {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .date-num {
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .weekday-small {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .day-count {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .items {
+      display: grid;
+      gap: 5px;
+    }
+
+    .item {
+      min-height: 26px;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 11px;
+      border: 1px solid rgba(0, 0, 0, .06);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .empty-item {
+      background: var(--empty);
+      color: var(--muted);
+      font-weight: 400;
+      cursor: default;
+    }
+
+    .high-female { background: var(--high-female); color: #7f1d1d; }
+    .high-male { background: var(--high-male); color: #7c2d12; }
+    .low-female { background: var(--low-female); color: #1e3a8a; }
+    .low-male { background: var(--low-male); color: #14532d; }
+    .unknown { background: var(--unknown); color: #581c87; }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 120px 110px 1fr 160px 84px;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      font-size: 13px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    @media print {
+      header, .input-panel, .list-panel { display: none !important; }
+      body { background: #fff; }
+      main { max-width: none; padding: 0; }
+      .panel { box-shadow: none; border: none; }
+      .day-card { break-inside: avoid; }
+    }
+
+    @media (max-width: 980px) {
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .weekdays, .calendar-grid { grid-template-columns: 1fr; }
+      .weekday { display: none; }
+      .row { grid-template-columns: 1fr; }
+      .calendar-header { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>被试预约月历</h1>
+    <div class="subtitle">这是一个独立月历表。每次在链接里输入被试信息并点击“新增预约”，对应日期就会新增一条颜色条。数据只保存在当前浏览器本地，不依赖实验室预约表。</div>
+  </header>
+
+  <main>
+    <section class="panel input-panel">
+      <div class="form-grid">
+        <div>
+          <label for="monthInput">查看月份</label>
+          <input id="monthInput" type="month" />
+        </div>
+        <div>
+          <label for="bookDate">预约日期</label>
+          <input id="bookDate" type="date" />
+        </div>
+        <div>
+          <label for="bookStart">开始时间</label>
+          <input id="bookStart" type="time" step="900" />
+        </div>
+        <div>
+          <label for="bookEnd">结束时间</label>
+          <input id="bookEnd" type="time" step="900" />
+        </div>
+        <div>
+          <label for="participantName">被试姓名/编号</label>
+          <input id="participantName" placeholder="如 S001 / 张同学" />
+        </div>
+        <div>
+          <label for="participantContact">联系方式</label>
+          <input id="participantContact" placeholder="微信 / 手机" />
+        </div>
+        <div>
+          <label for="anxietyGroup">焦虑组别</label>
+          <select id="anxietyGroup">
+            <option value="高焦虑">高焦虑</option>
+            <option value="低焦虑">低焦虑</option>
+            <option value="未分组">未分组</option>
+          </select>
+        </div>
+        <div>
+          <label for="gender">性别</label>
+          <select id="gender">
+            <option value="女">女</option>
+            <option value="男">男</option>
+            <option value="其他/未填">其他/未填</option>
+          </select>
+        </div>
+        <div>
+          <label for="bookStatus">状态</label>
+          <select id="bookStatus">
+            <option value="暂定">暂定</option>
+            <option value="已确认">已确认</option>
+            <option value="已完成">已完成</option>
+            <option value="取消">取消</option>
+          </select>
+        </div>
+        <div>
+          <label for="experimentType">实验类型</label>
+          <input id="experimentType" placeholder="如 行为 / EEG / 预实验" />
+        </div>
+        <div>
+          <label for="bookDevice">地点/设备</label>
+          <input id="bookDevice" placeholder="如 204 BP" />
+        </div>
+        <div class="full">
+          <label for="bookNote">备注</label>
+          <textarea id="bookNote" placeholder="例如：提前10分钟到；已发注意事项；筛查情况等"></textarea>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="addBookingBtn">新增预约</button>
+        <button class="secondary" id="clearFormBtn">清空输入框</button>
+        <button class="secondary" id="exportCsvBtn">导出 CSV</button>
+        <button class="secondary" id="exportJsonBtn">备份 JSON</button>
+        <button class="secondary" id="importJsonBtn">导入 JSON</button>
+        <button class="secondary" id="printBtn">打印/另存为 PDF</button>
+        <button class="danger" id="clearBookingsBtn">清空全部预约</button>
+        <input id="jsonFileInput" type="file" accept=".json" style="display:none;" />
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background: var(--high-female)"></i>高焦虑-女</span>
+        <span><i class="dot" style="background: var(--high-male)"></i>高焦虑-男</span>
+        <span><i class="dot" style="background: var(--low-female)"></i>低焦虑-女</span>
+        <span><i class="dot" style="background: var(--low-male)"></i>低焦虑-男</span>
+        <span><i class="dot" style="background: var(--unknown)"></i>未分组/其他</span>
+      </div>
+
+      <div class="small" style="margin-top:10px;">重要：GitHub Pages 是静态网页。这里的数据默认保存在当前设备的浏览器里；换设备前请点“备份 JSON”，到另一台设备再点“导入 JSON”。</div>
+    </section>
+
+    <section class="panel">
+      <div class="calendar-header">
+        <div class="calendar-title" id="calendarTitle">被试预约月历</div>
+        <div class="month-nav">
+          <button class="secondary" id="prevMonthBtn">上个月</button>
+          <button class="secondary" id="todayBtn">本月</button>
+          <button class="secondary" id="nextMonthBtn">下个月</button>
+        </div>
+      </div>
+      <div id="calendar"></div>
+    </section>
+
+    <section class="panel list-panel">
+      <strong>当前月份预约列表</strong>
+      <div id="bookingList" class="list" style="margin-top:12px;"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'standalone_subject_booking_calendar_v1';
+    let bookings = loadBookings();
+
+    const monthInput = document.getElementById('monthInput');
+    const bookDate = document.getElementById('bookDate');
+    const bookStart = document.getElementById('bookStart');
+    const bookEnd = document.getElementById('bookEnd');
+    const calendar = document.getElementById('calendar');
+    const bookingList = document.getElementById('bookingList');
+    const calendarTitle = document.getElementById('calendarTitle');
+
+    const now = new Date();
+    monthInput.value = monthValue(now);
+    bookDate.value = toDateKey(now);
+    bookStart.value = '09:00';
+    bookEnd.value = '11:00';
+
+    document.getElementById('addBookingBtn').addEventListener('click', addBooking);
+    document.getElementById('clearFormBtn').addEventListener('click', clearForm);
+    document.getElementById('clearBookingsBtn').addEventListener('click', clearBookings);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('jsonFileInput').click());
+    document.getElementById('jsonFileInput').addEventListener('change', importJson);
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('prevMonthBtn').addEventListener('click', () => shiftMonth(-1));
+    document.getElementById('todayBtn').addEventListener('click', () => { monthInput.value = monthValue(new Date()); renderAll(); });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => shiftMonth(1));
+    monthInput.addEventListener('change', renderAll);
+
+    renderAll();
+
+    function addBooking() {
+      const item = {
+        id: crypto.randomUUID(),
+        date: bookDate.value,
+        start: bookStart.value,
+        end: bookEnd.value,
+        name: document.getElementById('participantName').value.trim(),
+        contact: document.getElementById('participantContact').value.trim(),
+        anxietyGroup: document.getElementById('anxietyGroup').value,
+        gender: document.getElementById('gender').value,
+        status: document.getElementById('bookStatus').value,
+        experiment: document.getElementById('experimentType').value.trim(),
+        device: document.getElementById('bookDevice').value.trim(),
+        note: document.getElementById('bookNote').value.trim(),
+        createdAt: new Date().toISOString()
+      };
+
+      if (!item.date || !item.start || !item.end) return alert('请填写预约日期、开始时间和结束时间。');
+      if (timeToMinutes(item.end) <= timeToMinutes(item.start)) return alert('结束时间必须晚于开始时间。');
+      if (!item.name) return alert('请至少填写被试姓名或编号。');
+
+      bookings.push(item);
+      saveBookings();
+      monthInput.value = item.date.slice(0, 7);
+      clearForm(false);
+      renderAll();
+    }
+
+    function clearForm(resetDateTime = true) {
+      document.getElementById('participantName').value = '';
+      document.getElementById('participantContact').value = '';
+      document.getElementById('experimentType').value = '';
+      document.getElementById('bookDevice').value = '';
+      document.getElementById('bookNote').value = '';
+      document.getElementById('bookStatus').value = '暂定';
+      if (resetDateTime) {
+        bookDate.value = toDateKey(new Date());
+        bookStart.value = '09:00';
+        bookEnd.value = '11:00';
+      }
+    }
+
+    function renderAll() {
+      renderCalendar();
+      renderBookingList();
+    }
+
+    function renderCalendar() {
+      const [year, month] = monthInput.value.split('-').map(Number);
+      calendarTitle.textContent = `${year}年${month}月 被试预约月历`;
+
+      const visible = getMonthBookings(year, month).filter(b => b.status !== '取消');
+      const grouped = new Map();
+      visible.forEach(b => {
+        if (!grouped.has(b.date)) grouped.set(b.date, []);
+        grouped.get(b.date).push(b);
+      });
+
+      const first = new Date(year, month - 1, 1);
+      const last = new Date(year, month, 0);
+      const startWeekday = (first.getDay() + 6) % 7;
+      const daysInMonth = last.getDate();
+      const weekdayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+      let html = '<div class="weekdays">' + weekdayNames.map(w => `<div class="weekday">${w}</div>`).join('') + '</div><div class="calendar-grid">';
+      for (let i = 0; i < startWeekday; i++) html += '<div class="day-card blank"></div>';
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month - 1, day);
+        const key = toDateKey(date);
+        const weekday = weekdayNames[(date.getDay() + 6) % 7];
+        const dayBookings = (grouped.get(key) || []).sort((a, b) => a.start.localeCompare(b.start));
+        const countText = dayBookings.length ? `${dayBookings.length}个预约` : '';
+
+        html += `<div class="day-card">
+          <div class="day-top">
+            <div><span class="date-num">${day}</span> <span class="weekday-small">${weekday}</span></div>
+            <div class="day-count">${countText}</div>
+          </div>
+          <div class="items">`;
+
+        if (!dayBookings.length) {
+          html += '<div class="item empty-item">暂无预约</div>';
+        } else {
+          dayBookings.forEach(b => {
+            const cls = getBookingClass(b);
+            const title = `${b.date} ${b.start}-${b.end} ${b.name} ${b.anxietyGroup} ${b.gender} ${b.status} ${b.experiment || ''} ${b.device || ''} ${b.note || ''}`;
+            html += `<div class="item ${cls}" title="${escapeHtml(title)}" onclick="deleteBooking('${b.id}')">${b.start}–${b.end} ${escapeHtml(b.name)}｜${escapeHtml(b.anxietyGroup)}｜${escapeHtml(b.gender)}｜${escapeHtml(b.status)}</div>`;
+          });
+        }
+
+        html += '</div></div>';
+      }
+
+      html += '</div>';
+      calendar.innerHTML = html;
+    }
+
+    function renderBookingList() {
+      const [year, month] = monthInput.value.split('-').map(Number);
+      const visible = getMonthBookings(year, month);
+
+      if (!visible.length) {
+        bookingList.innerHTML = '<div class="small">当前月份还没有预约。</div>';
+        return;
+      }
+
+      bookingList.innerHTML = visible.map(b => `
+        <div class="row">
+          <div><strong>${b.date}</strong><br><span class="small">${escapeHtml(b.status)}</span></div>
+          <div>${b.start}–${b.end}</div>
+          <div><strong>${escapeHtml(b.name)}</strong> ${escapeHtml(b.contact || '')}<br><span class="small">${escapeHtml(b.anxietyGroup)}｜${escapeHtml(b.gender)}｜${escapeHtml(b.experiment || '')} ${escapeHtml(b.note || '')}</span></div>
+          <div>${escapeHtml(b.device || '')}</div>
+          <button class="danger" onclick="deleteBooking('${b.id}')">删除</button>
+        </div>
+      `).join('');
+    }
+
+    function getMonthBookings(year, month) {
+      return bookings
+        .filter(b => {
+          const d = new Date(b.date + 'T00:00:00');
+          return d.getFullYear() === year && d.getMonth() + 1 === month;
+        })
+        .sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
+    }
+
+    function getBookingClass(b) {
+      if (b.anxietyGroup === '高焦虑' && b.gender === '女') return 'high-female';
+      if (b.anxietyGroup === '高焦虑' && b.gender === '男') return 'high-male';
+      if (b.anxietyGroup === '低焦虑' && b.gender === '女') return 'low-female';
+      if (b.anxietyGroup === '低焦虑' && b.gender === '男') return 'low-male';
+      return 'unknown';
+    }
+
+    function deleteBooking(id) {
+      const target = bookings.find(b => b.id === id);
+      if (!target) return;
+      if (!confirm(`确定删除这条预约吗？\n${target.date} ${target.start}-${target.end} ${target.name}`)) return;
+      bookings = bookings.filter(b => b.id !== id);
+      saveBookings();
+      renderAll();
+    }
+    window.deleteBooking = deleteBooking;
+
+    function clearBookings() {
+      if (!bookings.length) return alert('当前没有预约。');
+      if (!confirm('确定清空全部预约吗？此操作不会影响导出的备份文件。')) return;
+      bookings = [];
+      saveBookings();
+      renderAll();
+    }
+
+    function exportCsv() {
+      if (!bookings.length) return alert('当前没有预约。');
+      const headers = ['日期','开始时间','结束时间','被试姓名/编号','联系方式','焦虑组别','性别','状态','实验类型','地点/设备','备注','创建时间'];
+      const rows = bookings.map(b => [b.date,b.start,b.end,b.name,b.contact,b.anxietyGroup,b.gender,b.status,b.experiment,b.device,b.note,b.createdAt]);
+      downloadText(toCsv([headers, ...rows]), '被试预约月历.csv', 'text/csv;charset=utf-8');
+    }
+
+    function exportJson() {
+      downloadText(JSON.stringify(bookings, null, 2), '被试预约月历备份.json', 'application/json;charset=utf-8');
+    }
+
+    async function importJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const imported = JSON.parse(await file.text());
+        if (!Array.isArray(imported)) throw new Error('JSON 不是数组');
+        bookings = imported;
+        saveBookings();
+        renderAll();
+        alert('导入成功。');
+      } catch {
+        alert('导入失败：JSON 格式不正确。');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function shiftMonth(delta) {
+      const [year, month] = monthInput.value.split('-').map(Number);
+      const d = new Date(year, month - 1 + delta, 1);
+      monthInput.value = monthValue(d);
+      renderAll();
+    }
+
+    function loadBookings() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveBookings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+    }
+
+    function toCsv(rows) {
+      return '\uFEFF' + rows.map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n');
+    }
+
+    function downloadText(text, filename, type) {
+      const blob = new Blob([text], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function toDateKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function monthValue(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function timeToMinutes(t) {
+      const [h, m] = String(t).split(':').map(Number);
+      return h * 60 + (m || 0);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'", '&#039;');
+    }
+  </script>
+</body>
+</html>
